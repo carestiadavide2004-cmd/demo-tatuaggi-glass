@@ -135,6 +135,7 @@ window.CONFIG = {
      foto: file in assets/img · stile: id dello stile · tatuatore: id · sedute: numero · zona: testo
      w e h: proporzioni della foto · scena: true = compare anche nella sequenza scenica (6 al massimo)  */
   lavori: [
+    { foto: "schiena", stile: "fine-line", tatuatore: "irene", sedute: 3, zona: "Schiena", w: 3, h: 2, alt: "Schiena con tatuaggio botanico fine line: rami, felci e puntini" },
     { foto: "giapponese", stile: "giapponese", tatuatore: "elia", sedute: 6, zona: "Manica", w: 3, h: 2, scena: true, alt: "Manica in stile giapponese con onde, fiori di ciliegio e carpa, colori verde acqua e bianco" },
     { foto: "realistico", stile: "realistico", tatuatore: "nora", sedute: 3, zona: "Braccio", w: 2, h: 3.17, scena: true, alt: "Ritratto femminile realistico con fiori sulla parte alta del braccio" },
     { foto: "fine-line", stile: "fine-line", tatuatore: "irene", sedute: 1, zona: "Avambraccio", w: 2, h: 3.53, scena: true, alt: "Rametto fine line con foglie sottili sull'avambraccio" },

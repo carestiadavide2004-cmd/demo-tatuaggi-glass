@@ -5,8 +5,8 @@ Scaricati e ospitati nel sito. Foto in WebP 640/1280/1920 con un trattamento uni
 meno saturazione, tono caldo; ritratti in bianco e nero). Script: `_strumenti/foto.py`.
 Le stesse informazioni sono nella pagina `crediti.html` (generata da credits.md con uno script: se cambi una foto, aggiorna entrambi).
 
-## Hero
-assets/hero/hero-*.webp: immagine di esempio fornita dal cliente (cliente/). `ambiente.webp` è la stessa, sfocata.
+## Schiena
+assets/img/schiena-*.webp: immagine di esempio fornita dal cliente (cliente/). `ambiente.webp` è la stessa, sfocata.
 
 ## Foto
 | File (assets/img/…) | Pexels | Autore |

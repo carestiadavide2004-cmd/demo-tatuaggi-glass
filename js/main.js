@@ -25,7 +25,7 @@
     realistico: .632, 'black-grey': 1.506, 'black-grey-2': .667, 'fine-line': .566, 'fine-line-2': 1.5, micro: .667,
     giapponese: 1.5, 'giapponese-2': 1.503, 'giapponese-3': .665, 'old-school': .667, 'old-school-2': 1.5, 'old-school-3': 1.498,
     'neo-traditional': .665, lettering: 1.5, geometrico: .566, blackwork: .667, 'cover-up': .667, acquerello: .667, colore: 1.5,
-    'fine-line-3': .667, manifesto: .668, studio: 1.5, 'studio-2': .667, flash: .668, 'flash-2': 1.498, macchina: 1.5,
+    'fine-line-3': .667, manifesto: .668, schiena: 1.5, studio: 1.5, 'studio-2': .667, flash: .668, 'flash-2': 1.498, macchina: 1.5,
     nora: .668, elia: .667, irene: .665, bruno: .667
   };
   const SRC = (n) => `assets/img/${n}-640.webp 640w, assets/img/${n}-1280.webp 1280w, assets/img/${n}-1920.webp 1920w`;
@@ -165,14 +165,29 @@
   /* =====================================================================
      HERO: foto a tutta pagina, parallasse leggera
      ===================================================================== */
-  const hero = $('[data-hero]');
+  const hero = $('[data-hero]'), apertura = $('[data-apertura]'), cielo = $('[data-cielo]');
+  // chi si dissolve scorrendo. L'opacità va sui singoli pezzi: su un contenitore spegnerebbe il vetro dei pulsanti
+  const svaniscono = $$('[data-svan]');
+  const schegge = $$('.scheggia').map((el) => ({ el, su: +el.dataset.su, mouse: +el.dataset.mouse }));
+  const mira = { x: 0, y: 0 }, qui = { x: 0, y: 0 };
+  let seguo = false;
+  function muoviSchegge() {
+    const y = Math.max(0, scrollY);
+    schegge.forEach((s) => { s.el.style.transform = `translate3d(${(qui.x * s.mouse).toFixed(1)}px, ${(qui.y * s.mouse - y * s.su).toFixed(1)}px, 0)`; });
+  }
+  function insegui() {
+    qui.x += (mira.x - qui.x) * .06; qui.y += (mira.y - qui.y) * .06;
+    muoviSchegge();
+    if (Math.abs(mira.x - qui.x) + Math.abs(mira.y - qui.y) > .002) requestAnimationFrame(insegui); else seguo = false;
+  }
   if (hero) {
-    const buio = D.createElement('div'); buio.className = 'hero__buio'; buio.setAttribute('aria-hidden', 'true');
-    $('[data-hero-velo]').after(buio);
-    fontPronti().then(() => {
-      requestAnimationFrame(() => hero.classList.add('is-pronta'));
-      ricalcolaFilo();
-    });
+    fontPronti().then(() => { requestAnimationFrame(() => hero.classList.add('is-pronta')); ricalcolaFilo(); });
+    if (FINE && !RIDOTTO) apertura.addEventListener('pointermove', (e) => {
+      mira.x = .5 - e.clientX / innerWidth; mira.y = .5 - e.clientY / innerHeight;
+      if (!seguo) { seguo = true; requestAnimationFrame(insegui); }
+    }, { passive: true });
+    // fuori dallo schermo luci e schegge si fermano
+    new IntersectionObserver(([e]) => cielo.classList.toggle('is-fermo', !e.isIntersecting)).observe(apertura);
   }
 
   /* ---------- Entrata "a onda": i figli .onda entrano in sequenza quando il box appare ---------- */
@@ -183,30 +198,22 @@
   const due = (n) => String(n).padStart(2, '0');
 
   /* =====================================================================
-     MANIFESTO: sfondo fermo, le frasi si danno il cambio nello stesso punto
+     MANIFESTO: una lastra sola, le parole si accendono scorrendo
      ===================================================================== */
-  const manifesto = $('[data-manifesto]'), manSez = $('#manifesto');
-  let manFrasi = [], manIdx = -1;
+  const manifesto = $('[data-manifesto]');
+  let parole = [], accese = -1;
   if (manifesto) {
     const righe = C.testi.manifesto;
-    manifesto.innerHTML = righe.map((r, i) => {
-      let t = esc(r);
-      if (i === righe.length - 1) t = t.replace('una persona sola', '<em>una persona sola</em>');
-      return `<p class="frase"><span class="frase__n">${due(i + 1)} / ${due(righe.length)}</span>${t}</p>`;
-    }).join('');
-    manFrasi = $$('.frase', manifesto);
-    const punti = $('[data-manifesto-punti]'); if (punti) punti.innerHTML = righe.map(() => '<i></i>').join('');
+    manifesto.innerHTML = righe.map((r, i) => r.split(' ').map((p) => `<span class="parola${i === righe.length - 1 ? ' parola--fine' : ''}">${esc(p)}</span>`).join(' ')).join(' ');
+    parole = $$('.parola', manifesto);
   }
   function aggiornaManifesto() {
-    if (!manFrasi.length || RIDOTTO) return;
-    const r = manSez.getBoundingClientRect(), corsa = r.height - innerHeight;
-    if (r.bottom < -50 || r.top > innerHeight + 50) return;
-    const p = corsa > 0 ? Math.min(0.999, Math.max(0, -r.top / corsa)) : 0;
-    manSez.style.setProperty('--mp', p.toFixed(3));
-    const i = Math.floor(p * manFrasi.length);
-    if (i === manIdx) return; manIdx = i;
-    manFrasi.forEach((f, k) => { f.classList.toggle('is-on', k === i); f.classList.toggle('is-via', k < i); });
-    $$('[data-manifesto-punti] i').forEach((d, k) => d.classList.toggle('is-on', k <= i));
+    if (!parole.length || RIDOTTO) return;
+    // comincia quando la lastra entra, finisce quando è al centro dello schermo
+    const r = manifesto.getBoundingClientRect(), da = innerHeight * .86, a = Math.max(innerHeight * .1, (innerHeight - r.height) / 2);
+    const n = Math.round(Math.min(1, Math.max(0, (da - r.top) / (da - a))) * parole.length);
+    if (n === accese) return; accese = n;
+    parole.forEach((p, i) => p.classList.toggle('is-on', i < n));
   }
 
   /* =====================================================================
@@ -508,15 +515,14 @@
     const sy = scrollY;
     const punti = [];
     $$('[data-filo]').forEach((el) => {
-      const sez = el.closest('section');
       let r = el.getBoundingClientRect();
       let y = r.top + sy, x = r.left + r.width / 2;
-      if (sez && sez.id === 'manifesto') { y = sez.offsetTop + 34 + (W >= 960 ? 76 : 64); x = W / 2; }
       punti.push({ x, y: y - 10, salta: el.dataset.filo === 'salta', h: r.height + 20 });
     });
     punti.sort((a, b) => a.y - b.y);
-    let d = `M${(W / 2).toFixed(1)} ${hero.offsetTop + hero.offsetHeight - 2}`;
-    let px = W / 2, py = hero.offsetTop + hero.offsetHeight - 2, verso = 1;
+    const inizio = apertura.offsetTop + apertura.offsetHeight - 20;
+    let d = `M${(W / 2).toFixed(1)} ${inizio}`;
+    let px = W / 2, py = inizio, verso = 1;
     punti.forEach((p, i) => {
       const dy = p.y - py;
       if (dy < 6) return;
@@ -540,7 +546,7 @@
     const path = $('path', filoBox);
     const L = path.getTotalLength(), passo = 10, campioni = [];
     for (let s = 0; s <= L; s += passo) { const q = path.getPointAtLength(s); campioni.push([q.x, q.y]); }
-    filo = { h: fine, campioni, tela: $('.filo__tela', filoBox), punta: $('.filo__punta', filoBox), ultimoY: -1 };
+    filo = { h: fine, campioni, tela: $('.filo__tela', filoBox), punta: $('.filo__punta', filoBox), inizio, ultimoY: -1 };
     aggiornaScroll(true);
   }
   function aggiornaFilo() {
@@ -553,15 +559,14 @@
       // punto del filo più avanzato che sta sopra la punta (campioni in ordine di lunghezza)
       const c = filo.campioni; let best = null;
       for (let k = c.length - 1; k >= 0; k--) { if (c[k][1] <= punta) { best = c[k]; break; } }
-      if (best) { filo.punta.style.transform = `translate3d(${best[0].toFixed(1)}px, ${best[1].toFixed(1)}px, 0)`; filo.punta.style.opacity = punta > (hero.offsetHeight + 20) ? 1 : 0; }
+      if (best) { filo.punta.style.transform = `translate3d(${best[0].toFixed(1)}px, ${best[1].toFixed(1)}px, 0)`; filo.punta.style.opacity = punta > filo.inizio + 4 ? 1 : 0; }
     }
   }
 
   /* =====================================================================
      SCORRIMENTO: un solo ciclo rAF per hero, header e filo
      ===================================================================== */
-  const heroMedia = $('[data-hero-media]'), heroCorpo = $('[data-hero-corpo]');
-  let ultimoScroll = scrollY, inCoda = false;
+  let ultimoScroll = scrollY, inCoda = false, luceCielo = -1;
   function aggiornaScroll(forza) {
     inCoda = false;
     const y = scrollY;
@@ -571,12 +576,15 @@
       if (y < ultimoScroll - 4) testata.classList.remove('is-via');
     }
     ultimoScroll = y;
-    if (hero && !RIDOTTO) {
-      const h = hero.offsetHeight, p = Math.min(1, Math.max(0, y / h));
-      if (p < 1 || forza) {
-        heroMedia.style.transform = `translate3d(0, ${(p * h * 0.12).toFixed(1)}px, 0)`;
-        $('.hero__buio', hero).style.opacity = (p * 0.85).toFixed(3);
-        heroCorpo.style.transform = `translate3d(0, ${(p * h * 0.1).toFixed(1)}px, 0)`;
+    if (hero) {
+      const vh = innerHeight, fine = apertura.offsetTop + apertura.offsetHeight;
+      // luci e schegge si spengono piano mentre arrivano gli stili (vale anche se si salta giù da un link)
+      const luce = Math.min(1, Math.max(0, (fine - y - vh * .28) / (vh * .5)));
+      if (luce !== luceCielo || forza) { luceCielo = luce; cielo.style.opacity = luce.toFixed(3); cielo.style.visibility = luce ? '' : 'hidden'; }
+      if (!RIDOTTO && (luce || forza)) {
+        const p = Math.min(1, y / (vh * .62));
+        svaniscono.forEach((el) => { el.style.opacity = p ? (1 - p).toFixed(3) : ''; });
+        muoviSchegge();
       }
     }
     aggiornaManifesto();
